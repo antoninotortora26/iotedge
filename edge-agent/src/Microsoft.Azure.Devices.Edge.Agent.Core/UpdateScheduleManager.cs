@@ -87,6 +87,12 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core
         void SetModuleUpdateState(string moduleName, ModuleUpdateState state, string updateMode);
 
         /// <summary>
+        /// Removes all update state (status and deferral) for a module that is no longer deployed.
+        /// </summary>
+        /// <param name="moduleName">The name of the module.</param>
+        void RemoveModuleUpdateState(string moduleName);
+
+        /// <summary>
         /// Gets all module update statuses.
         /// </summary>
         /// <returns>Dictionary of module update statuses.</returns>
@@ -295,6 +301,23 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core
                     moduleName,
                     state,
                     updateMode);
+            }
+        }
+
+        public void RemoveModuleUpdateState(string moduleName)
+        {
+            lock (this.stateLock)
+            {
+                if (this.deferredSince.Remove(moduleName))
+                {
+                    this.SaveDeferrals();
+                }
+
+                if (this.moduleUpdateStatuses.Remove(moduleName))
+                {
+                    this.SaveUpdateStatuses();
+                    Log.LogInformation("[ImageUpdate] Module '{name}' removed, update state cleared", moduleName);
+                }
             }
         }
 

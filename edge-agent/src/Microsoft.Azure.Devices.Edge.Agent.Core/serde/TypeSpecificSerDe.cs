@@ -97,6 +97,14 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core.Serde
                 }
 
                 JObject obj = JObject.Load(reader);
+
+                // Module entries that only carry extra reported data (e.g. updateStatus) have no type; skip them
+                // instead of failing the whole deserialization.
+                if (objectType == typeof(IModule) && !obj.TryGetValue("type", StringComparison.OrdinalIgnoreCase, out _))
+                {
+                    return null;
+                }
+
                 var converterType = obj.Get<JToken>("type");
 
                 if (!deserializerTypeMap.TryGetValue(converterType.Value<string>(), out Type serializeType))

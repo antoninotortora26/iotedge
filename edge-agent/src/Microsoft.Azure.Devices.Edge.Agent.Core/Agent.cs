@@ -378,6 +378,16 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core
             bool changed = false;
             foreach (string name in deferred)
             {
+                bool isSystemModule = name.Equals(Constants.EdgeAgentModuleName, StringComparison.OrdinalIgnoreCase)
+                    || name.Equals(Constants.EdgeHubModuleName, StringComparison.OrdinalIgnoreCase);
+                    
+                if (!isSystemModule && !desired.Modules.ContainsKey(name))
+                {
+                    // The module was removed from the deployment, so there is no update left to defer.
+                    this.updateScheduleManager.RemoveModuleUpdateState(name);
+                    continue;
+                }
+
                 if (!previous.Modules.TryGetValue(name, out IModule previousModule))
                 {
                     // A new module whose creation must not be stored,
@@ -385,7 +395,7 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core
                     modules.Remove(name);
                     changed = true;
                 }
-                else if (!previousModule.Equals(modules.TryGetValue(name, out IModule desiredModule)))
+                else if (modules.TryGetValue(name, out IModule desiredModule) && !previousModule.Equals(desiredModule))
                 {
                     modules[name] = previousModule;
                     changed = true;

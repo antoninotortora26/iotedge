@@ -134,6 +134,12 @@ namespace Microsoft.Azure.Devices.Edge.Agent.Core.Planner
             // extract list of modules that need attention
             (IList<IModule> added, IList<IModule> updateDeployed, IList<IModule> desiredStatusChanged, IList<IRuntimeModule> updateStateChanged, IList<IRuntimeModule> removed, IList<IRuntimeModule> deadModules, IList<IRuntimeModule> runningGreat) = this.ProcessDiff(desired, current);
 
+            // modules removed from the deployment no longer have an update state to track
+            foreach (IRuntimeModule removedModule in removed)
+            {
+                this.updateScheduleManager.RemoveModuleUpdateState(removedModule.Name);
+            }
+
             IEnumerable<ICommand> updateRuntimeCommands = await this.GetUpdateRuntimeCommands(updateDeployed, moduleIdentities, runtimeInfo);
 
             // create "stop" commands for modules that have been removed

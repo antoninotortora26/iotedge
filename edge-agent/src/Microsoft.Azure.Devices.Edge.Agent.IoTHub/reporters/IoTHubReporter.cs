@@ -58,6 +58,7 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub.Reporters
                         });
                 }
                 catch (Exception ex) when (!ex.IsFatal())
+                
                 {
                     Events.BuildStateFailed(ex);
 

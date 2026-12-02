@@ -531,6 +531,7 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
             {
                 var moduleStatuses = this.updateScheduleManager.GetModuleUpdateStatuses();
                 var changedStatuses = new Dictionary<string, ModuleUpdateStatus>();
+                var removedModules = new List<string>();
                 lock (this.reportedStatusLock)
                 {
                     foreach (var kvp in moduleStatuses)
@@ -543,9 +544,12 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
                             changedStatuses[kvp.Key] = kvp.Value;
                         }
                     }
+
+                    // Modules that were reported before but no longer have a status have been removed
+                    removedModules.AddRange(this.lastReportedStatuses.Keys.Where(k => !moduleStatuses.ContainsKey(k)));
                 }
 
-                if (changedStatuses.Count > 0)
+                if (changedStatuses.Count > 0 || removedModules.Count > 0)
                 {
                     var patch = new TwinCollection();
                     var modulesPatch = new TwinCollection();
@@ -565,6 +569,11 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
                         modulesPatch[moduleName] = moduleUpdateStatus;
                     }
 
+                    foreach (string moduleName in removedModules)
+                    {
+                        modulesPatch[moduleName] = null;
+                    }
+
                     patch["modules"] = modulesPatch;
                     if (await this.UpdateReportedPropertiesAsync(patch)) // Update the last reported properties only if it succeeded
                     {
@@ -578,10 +587,15 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
                                     UpdateMode = kvp.Value.UpdateMode
                                 };
                             }
+
+                            foreach (string moduleName in removedModules)
+                            {
+                                this.lastReportedStatuses.Remove(moduleName);
+                            }
                         }
                     }
 
-                    Events.ModuleUpdateStatusSynced(changedStatuses.Count);
+                    Events.ModuleUpdateStatusSynced(changedStatuses.Count + removedModules.Count);
                 }
             }
             catch (Exception ex)

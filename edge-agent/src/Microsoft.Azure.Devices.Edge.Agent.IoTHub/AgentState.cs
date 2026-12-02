@@ -5,6 +5,7 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
     using System.Collections.Generic;
     using System.Collections.Immutable;
     using System.ComponentModel;
+    using System.Linq;
     using Microsoft.Azure.Devices.Edge.Agent.Core;
     using Microsoft.Azure.Devices.Edge.Util;
     using Newtonsoft.Json;
@@ -30,7 +31,7 @@ namespace Microsoft.Azure.Devices.Edge.Agent.IoTHub
             this.LastDesiredStatus = lastDesiredStatus ?? DeploymentStatus.Unknown;
             this.RuntimeInfo = runtimeInfo;
             this.SystemModules = systemModules ?? new SystemModules(UnknownEdgeAgentModule.Instance, UnknownEdgeHubModule.Instance);
-            this.Modules = modules?.ToImmutableDictionary() ?? ImmutableDictionary<string, IModule>.Empty;
+            this.Modules = modules?.Where(m => m.Value != null).ToImmutableDictionary() ?? ImmutableDictionary<string, IModule>.Empty;
         }
 
         [JsonProperty(PropertyName = "schemaVersion")]
